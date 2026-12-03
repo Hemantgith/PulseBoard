@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: pulseboard-prod-mongo
+    restart: always
+    environment:
+      MONGO_INITDB_DATABASE: pulseboard
+    volumes:
+      - mongo_prod_data:/data/db
+    networks:
+      - pulseboard-network
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: pulseboard-prod-redis
+    restart: always
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_prod_data:/data
+    networks:
+      - pulseboard-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pulseboard-prod-backend
+    restart: always
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongodb:27017/pulseboard
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-pulseboard_prod_access_secret_998877}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-pulseboard_prod_refresh_secret_112233}
+      JWT_ACCESS_EXPIRES_IN: 1h
+      JWT_REFRESH_EXPIRES_IN: 7d
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - pulseboard-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pulseboard-prod-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - pulseboard-network
+
+volumes:
+  mongo_prod_data:
+  redis_prod_data:
+
+networks:
+  pulseboard-network:
+    driver: bridge

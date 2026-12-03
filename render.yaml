@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: pulseboard-app
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: MONGODB_URI
+        fromDatabase:
+          name: pulseboard-mongodb
+          property: connectionString
+      - key: REDIS_HOST
+        fromService:
+          type: redis
+          name: pulseboard-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: redis
+          name: pulseboard-redis
+          property: port
+      - key: REDIS_PASSWORD
+        fromService:
+          type: redis
+          name: pulseboard-redis
+          property: password
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+databases:
+  - name: pulseboard-mongodb
+    plan: standard
+
+  - type: redis
+    name: pulseboard-redis
+    plan: standard
+    maxmemoryPolicy: noeviction
